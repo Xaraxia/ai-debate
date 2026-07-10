@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Debate</title>
+<style>
+  :root {
+    --aff: #1a6b54;
+    --neg: #8a3033;
+    --ink: #24211c;
+    --paper: #f7f4ee;
+    --card: #fffdf9;
+    --line: #e2dcd0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.55;
+  }
+  header {
+    max-width: 860px; margin: 0 auto; padding: 2.2rem 1.2rem 0;
+  }
+  header h1 {
+    font-size: 1.9rem; margin: 0 0 .2rem;
+    letter-spacing: .01em;
+  }
+  header p.sub { margin: 0; color: #6b6459; font-style: italic; }
+  main { max-width: 860px; margin: 0 auto; padding: 1.2rem; }
+  form {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 1.1rem 1.2rem; display: flex; flex-direction: column; gap: .8rem;
+  }
+  label.toplabel { font-weight: bold; font-size: .95rem; }
+  input[type=text] {
+    font: inherit; padding: .6rem .7rem; border: 1px solid var(--line);
+    border-radius: 6px; width: 100%; background: #fff;
+  }
+  .controls { display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; }
+  .controls label { font-size: .95rem; display: flex; align-items: center; gap: .4rem; }
+  .controls select { font: inherit; font-size: .9rem; padding: .3rem .4rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; max-width: 16rem; }
+  .hint { margin: 0; font-size: .88rem; color: #8a3033; font-style: italic; }
+  button {
+    font: inherit; font-weight: bold; padding: .55rem 1.4rem; cursor: pointer;
+    background: var(--ink); color: var(--paper); border: 0; border-radius: 6px;
+  }
+  button:disabled { opacity: .5; cursor: default; }
+  button.secondary { background: transparent; color: var(--neg); border: 1px solid var(--neg); }
+  #motion {
+    margin: 1.6rem 0 .4rem; text-align: center; font-size: 1.15rem; font-style: italic;
+    display: none;
+  }
+  .status {
+    text-align: center; color: #6b6459; font-style: italic; margin: .8rem 0;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    margin: 1rem 0; padding: 1rem 1.2rem;
+  }
+  .card.affirmative { border-left: 6px solid var(--aff); }
+  .card.negative { border-right: 6px solid var(--neg); border-left: 1px solid var(--line); }
+  .card h2 {
+    margin: 0 0 .5rem; font-size: 1.05rem; letter-spacing: .02em;
+  }
+  .card.affirmative h2 { color: var(--aff); }
+  .card.negative h2 { color: var(--neg); text-align: right; }
+  .card h2 .speaker { font-weight: normal; font-style: italic; color: #6b6459; font-size: .9rem; }
+  .card .text { white-space: pre-wrap; }
+  .card.has-think { display: grid; grid-template-columns: minmax(0, 1fr) 230px; column-gap: 1.1rem; }
+  .card.has-think h2 { grid-column: 1 / -1; }
+  .card .think {
+    font-size: .78rem; line-height: 1.45; font-style: italic; color: #918a7c;
+    border-left: 2px solid var(--line); padding-left: .7rem;
+    max-height: 24rem; overflow-y: auto; white-space: pre-wrap;
+  }
+  .card .think .thinklabel {
+    display: block; font-style: normal; font-variant: small-caps;
+    letter-spacing: .08em; color: #a89f8e; margin-bottom: .3rem;
+  }
+  @media (max-width: 700px) {
+    .card.has-think { display: block; }
+    .card .think { max-height: 9rem; margin-bottom: .7rem; border-left: 0; border-bottom: 1px dashed var(--line); padding: 0 0 .5rem; }
+  }
+  .card .text .cursor { display: inline-block; width: .55em; background: #c9c2b4; animation: blink 1s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  details.notes {
+    margin: 1rem 0; border: 1px dashed var(--line); border-radius: 10px;
+    padding: .5rem .9rem; background: #fbf9f4; font-size: .92rem;
+  }
+  details.notes summary { cursor: pointer; font-weight: bold; }
+  details.notes.affirmative summary { color: var(--aff); }
+  details.notes.negative summary { color: var(--neg); }
+  details.notes .text { white-space: pre-wrap; margin-top: .5rem; }
+  .error {
+    background: #fdeceb; border: 1px solid #e5b6b3; color: #7c2320;
+    border-radius: 10px; padding: .9rem 1.1rem; margin: 1rem 0;
+  }
+  #done { text-align: center; margin: 1.5rem 0 2.5rem; display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>AI Debate</h1>
+  <p class="sub">Two models. Six speeches. One adjudicator: you.</p>
+</header>
+<main>
+  <form id="setup">
+    <label class="toplabel" for="proposition">Proposition</label>
+    <input type="text" id="proposition" name="proposition" required
+           placeholder="That implementing a universal basic income should be a priority for the Australian government"
+           autocomplete="off">
+    <div class="controls">
+      <label>Affirmative
+        <select id="affModel"></select>
+      </label>
+      <label>Negative
+        <select id="negModel"></select>
+      </label>
+    </div>
+    <div class="controls">
+      <label><input type="checkbox" id="research"> Research the topic first (web search)</label>
+      <label><input type="checkbox" id="showThink" checked> Show model thinking in the margin</label>
+      <button type="submit" id="start">Begin debate</button>
+      <button type="button" id="stopBtn" class="secondary" disabled>Stop</button>
+    </div>
+    <p id="modelHint" class="hint" style="display:none"></p>
+  </form>
+
+  <p id="motion"></p>
+  <div id="arena"></div>
+  <p id="done">— The debate has concluded. —</p>
+</main>
+
+<script>
+  const form = document.getElementById("setup");
+  const arena = document.getElementById("arena");
+  const motion = document.getElementById("motion");
+  const doneEl = document.getElementById("done");
+  const startBtn = document.getElementById("start");
+  let source = null;
+  let current = null;   // {card, textEl, cursor, thinkEl}
+  let debateId = null;
+  const stopBtn = document.getElementById("stopBtn");
+
+  stopBtn.addEventListener("click", () => {
+    if (!debateId) return;
+    stopBtn.disabled = true;
+    fetch("/stop?debate_id=" + encodeURIComponent(debateId), { method: "POST" });
+  });
+
+  function newDebateId() {
+    return (crypto.randomUUID) ? crypto.randomUUID()
+         : Date.now() + "-" + Math.random().toString(36).slice(2);
+  }
+
+  function debateOver() {
+    if (current) { current.cursor.remove(); current = null; }
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+    if (source) source.close();
+  }
+
+  // Populate model dropdowns from the server; ?aff=/&neg= URL params pre-select
+  const affSel = document.getElementById("affModel");
+  const negSel = document.getElementById("negModel");
+  const pageParams = new URLSearchParams(location.search);
+  fetch("/models").then(r => r.json()).then(d => {
+    for (const sel of [affSel, negSel]) {
+      for (const o of d.options) sel.add(new Option(o.label, o.spec));
+    }
+    preselect(affSel, pageParams.get("aff"));
+    preselect(negSel, pageParams.get("neg"));
+    if (negSel.options.length > 1 && !pageParams.get("neg")) negSel.selectedIndex = 1;
+    if (d.error) {
+      const hint = document.getElementById("modelHint");
+      hint.textContent = d.error;
+      hint.style.display = "block";
+    }
+  }).catch(() => {});
+
+  function preselect(sel, spec) {
+    if (!spec) return;
+    if (![...sel.options].some(o => o.value === spec)) sel.add(new Option(spec, spec));
+    sel.value = spec;
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (source) source.close();
+    if (debateId) fetch("/stop?debate_id=" + encodeURIComponent(debateId), { method: "POST" });
+    arena.innerHTML = "";
+    doneEl.style.display = "none";
+    const prop = document.getElementById("proposition").value.trim();
+    const research = document.getElementById("research").checked;
+    motion.textContent = "“" + prop + "”";
+    motion.style.display = "block";
+    startBtn.disabled = true;
+    debateId = newDebateId();
+    stopBtn.disabled = false;
+
+    let url = "/debate?proposition=" + encodeURIComponent(prop) +
+              (research ? "&research=true" : "") +
+              "&debate_id=" + encodeURIComponent(debateId);
+    if (affSel.value) url += "&aff_model=" + encodeURIComponent(affSel.value);
+    if (negSel.value) url += "&neg_model=" + encodeURIComponent(negSel.value);
+    source = new EventSource(url);
+    source.onmessage = (msg) => handle(JSON.parse(msg.data));
+    source.onerror = () => {
+      // fires on normal close too; only show error if debate never finished
+      if (doneEl.style.display === "none" && !arena.querySelector(".error")) {
+        addError("Connection to the server was lost.");
+      }
+      debateOver();
+    };
+  });
+
+  function handle(ev) {
+    switch (ev.type) {
+      case "status": {
+        const p = document.createElement("p");
+        p.className = "status";
+        p.textContent = ev.text;
+        arena.appendChild(p);
+        break;
+      }
+      case "research_note": {
+        const d = document.createElement("details");
+        d.className = "notes " + ev.side;
+        d.innerHTML = "<summary>" + cap(ev.side) + " team prep notes</summary>";
+        const t = document.createElement("div");
+        t.className = "text";
+        t.textContent = ev.text;
+        d.appendChild(t);
+        arena.appendChild(d);
+        break;
+      }
+      case "speech_start": {
+        const card = document.createElement("div");
+        card.className = "card " + ev.side;
+        const h = document.createElement("h2");
+        h.innerHTML = ev.title + ' <span class="speaker">— ' + ev.speaker + "</span>";
+        const text = document.createElement("div");
+        text.className = "text";
+        const cursor = document.createElement("span");
+        cursor.className = "cursor";
+        cursor.innerHTML = "&nbsp;";
+        text.appendChild(cursor);
+        card.appendChild(h);
+        card.appendChild(text);
+        arena.appendChild(card);
+        current = { card, textEl: text, cursor, thinkEl: null };
+        card.scrollIntoView({ behavior: "smooth", block: "start" });
+        break;
+      }
+      case "token": {
+        if (current) current.cursor.before(document.createTextNode(ev.text));
+        break;
+      }
+      case "think_token": {
+        if (!current || !document.getElementById("showThink").checked) break;
+        if (!current.thinkEl) {
+          current.thinkEl = document.createElement("div");
+          current.thinkEl.className = "think";
+          const label = document.createElement("span");
+          label.className = "thinklabel";
+          label.textContent = "thinking";
+          current.thinkEl.appendChild(label);
+          current.card.classList.add("has-think");
+          current.card.insertBefore(current.thinkEl, null);
+        }
+        current.thinkEl.appendChild(document.createTextNode(ev.text));
+        current.thinkEl.scrollTop = current.thinkEl.scrollHeight;
+        break;
+      }
+      case "speech_end": {
+        if (current) current.cursor.remove();
+        current = null;
+        break;
+      }
+      case "done": {
+        doneEl.style.display = "block";
+        debateOver();
+        break;
+      }
+      case "stopped": {
+        const p = document.createElement("p");
+        p.className = "status";
+        p.textContent = "— Debate stopped. —";
+        arena.appendChild(p);
+        debateOver();
+        break;
+      }
+      case "error": {
+        // Remove a speech card that never received any text
+        if (current && current.textEl.textContent.trim() === "") {
+          current.textEl.closest(".card").remove();
+          current = null;
+        }
+        addError(ev.text);
+        debateOver();
+        break;
+      }
+    }
+  }
+
+  function addError(text) {
+    const d = document.createElement("div");
+    d.className = "error";
+    d.textContent = text;
+    arena.appendChild(d);
+  }
+
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+</script>
+</body>
+</html>
